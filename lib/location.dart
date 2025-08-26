@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart'; // Google Map widget
-import 'package:geolocator/geolocator.dart'; // To get current GPS location
-import 'package:geocoding/geocoding.dart';   // To convert coordinates → address
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 
-// This is the Map screen widget (stateful because location data changes)
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
 
@@ -12,65 +11,61 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  GoogleMapController? _mapController; // Controller to control the Google Map
-  LatLng? _currentPosition;            // Store current latitude & longitude
-  String _currentAddress = "Fetching address...";     // User's readable address
-  String _coordinates = "Fetching coordinates...";    // Raw latitude & longitude
+  GoogleMapController? _mapController; // Controller to control the map
+  LatLng? _currentPosition; // Store user location
+  String _currentAddress = "Fetching address..."; // Store address
+  String _coordinates = "Fetching coordinates..."; // Store coordinates
 
   @override
   void initState() {
     super.initState();
-    _getLocation(); // Automatically fetch location when screen opens
+    _getLocation(); // Get user location when screen opens
   }
 
-  // Function to request permission and get location
+  // Function to check permission and get location
   Future<void> _getLocation() async {
-    // 1. Check if permission is granted
+    // 1. Check location permission
     LocationPermission permission = await Geolocator.checkPermission();
-
     if (permission == LocationPermission.denied) {
-      // Ask user for permission if denied
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied) {
         setState(() {
           _currentAddress = "Location permission denied";
           _coordinates = "Coordinates not available";
         });
-        return; // Stop here if still denied
+        return;
       }
     }
 
     if (permission == LocationPermission.deniedForever) {
-      // User permanently denied location (must enable from settings)
       setState(() {
         _currentAddress =
-        "Location permissions are permanently denied. Enable them from settings.";
+        "Location permissions are permanently denied. Enable them from phone settings.";
         _coordinates = "Coordinates not available";
       });
       return;
     }
 
-    // 2. Get current location (GPS)
+    // 2. Get current position
     final position = await Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
-    );
+        desiredAccuracy: LocationAccuracy.high);
 
-    // Save latitude & longitude in _currentPosition
+    // 3. Save position
     _currentPosition = LatLng(position.latitude, position.longitude);
 
-    // Save coordinates in string format
-    _coordinates = "Lat: ${position.latitude}, Lng: ${position.longitude}";
+    // Save coordinates
+    _coordinates =
+    "Lat: ${position.latitude}, Lng: ${position.longitude}";
 
-    // 3. Convert coordinates → human-readable address
+    // 4. Get address from coordinates
     final placemarks =
     await placemarkFromCoordinates(position.latitude, position.longitude);
-    final place = placemarks[0]; // Take the first result
+    final place = placemarks[0];
     _currentAddress = "${place.street}, ${place.locality}, ${place.country}";
 
-    // Update UI
-    setState(() {});
+    setState(() {}); // Update the UI
 
-    // 4. Move Google Map camera to the user's location
+    // 5. Move map to current location
     _mapController?.animateCamera(
       CameraUpdate.newLatLngZoom(_currentPosition!, 16),
     );
@@ -78,66 +73,70 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Title above the map
-        const Text(
-          "Location",
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-          ),
-        ),
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
 
-        // Map widget (takes 30% of screen height)
-        SizedBox(
-          height: MediaQuery.of(context).size.height * 0.3,
-          child: _currentPosition == null
-              ? const Center(child: CircularProgressIndicator()) // Show loader until location found
-              : GoogleMap(
-            onMapCreated: (controller) => _mapController = controller,
-            initialCameraPosition: CameraPosition(
-              target: _currentPosition!, // Start at current location
-              zoom: 16,
+          const Text(
+            "Location",
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
             ),
-            markers: {
-              Marker(
-                markerId: const MarkerId("currentLocation"),
-                position: _currentPosition!,
-                infoWindow: const InfoWindow(title: "Your Location"),
+          ),
+
+
+          SizedBox(
+            height: MediaQuery.of(context).size.height * 0.3,
+            child: _currentPosition == null
+                ? const Center(child: CircularProgressIndicator())
+                : GoogleMap(
+              onMapCreated: (controller) => _mapController = controller,
+              initialCameraPosition: CameraPosition(
+                target: _currentPosition!,
+                zoom: 16,
               ),
-            },
-            myLocationEnabled: true,      // Show blue dot
-            myLocationButtonEnabled: true, // Show "my location" button
+              markers: {
+                Marker(
+                  markerId: const MarkerId("currentLocation"),
+                  position: _currentPosition!,
+                  infoWindow: const InfoWindow(title: "Your Location"),
+                ),
+              },
+              myLocationEnabled: true, // Show blue dot
+              myLocationButtonEnabled: true, // Show button
+            ),
           ),
-        ),
 
-        // Show coordinates
-        Container(
-          width: double.infinity,
-          child: Text(
-            _coordinates,
-            style: const TextStyle(fontSize: 14),
-          ),
-        ),
 
-        // Show human-readable address
-        Container(
-          width: double.infinity,
-          child: Text(
-            _currentAddress,
-            style: const TextStyle(fontSize: 14),
-          ),
-        ),
+          Container(
 
-        // Empty space filler
-        const Expanded(
-          child: Center(
-            child: Text(""),
+            width: double.infinity,
+            child: Text(
+              _coordinates,
+              style: const TextStyle(fontSize: 14),
+            ),
           ),
-        ),
-      ],
+
+
+          Container(
+
+            width: double.infinity,
+            child: Text(
+              _currentAddress,
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+
+
+          const Expanded(
+            child: Center(
+              child: Text(""),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

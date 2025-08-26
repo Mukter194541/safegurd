@@ -62,6 +62,7 @@ class _HomeActivityState extends State<HomeActivity> {
         onTap: _onItemTapped,
         selectedItemColor: Colors.cyan,
         unselectedItemColor: Colors.grey,
+        showUnselectedLabels: true,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.map), label: "Maps"),
           BottomNavigationBarItem(icon: Icon(Icons.help), label: "Help"),
