@@ -24,7 +24,7 @@ class _MapScreenState extends State<MapScreen> {
 
   // Function to check permission and get location
   Future<void> _getLocation() async {
-    // 1. Check location permission
+    //  Check location permission
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
@@ -46,18 +46,18 @@ class _MapScreenState extends State<MapScreen> {
       return;
     }
 
-    // 2. Get current position
+    //  Get current position
     final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high);
 
-    // 3. Save position
+    //  Save position
     _currentPosition = LatLng(position.latitude, position.longitude);
 
     // Save coordinates
     _coordinates =
     "Lat: ${position.latitude}, Lng: ${position.longitude}";
 
-    // 4. Get address from coordinates
+    //  Get address from coordinates
     final placemarks =
     await placemarkFromCoordinates(position.latitude, position.longitude);
     final place = placemarks[0];
@@ -65,7 +65,7 @@ class _MapScreenState extends State<MapScreen> {
 
     setState(() {}); // Update the UI
 
-    // 5. Move map to current location
+    //  Move map to current location
     _mapController?.animateCamera(
       CameraUpdate.newLatLngZoom(_currentPosition!, 16),
     );
